@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: yt-jiosavan-api
+    runtime: docker
+    plan: free
+    dockerContext: ./melzo-backend
+    dockerfilePath: ./melzo-backend/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8000

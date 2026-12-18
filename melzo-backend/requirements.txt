@@ -1,0 +1,4 @@
+# One dependency per line, then: pip install -r requirements.txt
+# Example, FastAPI:
+#   fastapi
+#   uvicorn[standard]
