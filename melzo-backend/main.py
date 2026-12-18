@@ -45,7 +45,8 @@ JIO_HEADERS = {
 YT_CLIENTS = ["mweb", "tv", "web_safari"]
 
 # bgutil builds the PO token yt-dlp needs; the image compiles it to this path.
-BGUTIL_SCRIPT = "/root/bgutil/server/build/generate_once.js"
+BGUTIL_HOME = "/root/bgutil/server"
+BGUTIL_SCRIPT = BGUTIL_HOME + "/build/generate_once.js"
 
 YDL_BASE = {
     "quiet": True,
@@ -54,11 +55,17 @@ YDL_BASE = {
     "extractor_args": {
         "youtube": {
             "player_client": YT_CLIENTS,
-            "getpot_bgutil_script": BGUTIL_SCRIPT,
             # ask for a PO token every time: without one YouTube hands over formats
             # with no usable address, which reads as "Requested format is not available"
             "fetch_pot": ["always"],
-        }
+        },
+        # The plugin reads its own argument, not a youtube one: with it missing, all three
+        # bgutil providers report "unavailable" and no token is ever generated.
+        "youtubepot-bgutilscript": {
+            # a plain string here is read as a list of single characters by yt-dlp,
+            # which the plugin then cannot resolve; the value has to be a list
+            "server_home": [BGUTIL_HOME],
+        },
     },
     # newer yt-dlp needs this for its JS decryption component
     "remote_components": ["ejs:github"],
