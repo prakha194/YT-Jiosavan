@@ -18,10 +18,11 @@ melzo-backend/
 cd melzo-backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python main.py
+uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-The server must read its port from `PORT` (default 8000 here); Docker and Render both set it.
+The app is `main:app` (FastAPI). The port comes from `PORT`, default 8000; Docker and Render both set it.
+The image installs `ffmpeg`, so the container can mux streams.
 
 ## Deploy on Render
 

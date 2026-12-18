@@ -1,4 +1,5 @@
-# One dependency per line, then: pip install -r requirements.txt
-# Example, FastAPI:
-#   fastapi
-#   uvicorn[standard]
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+requests==2.32.3
+pycryptodome==3.21.0
+yt-dlp>=2025.1.15
