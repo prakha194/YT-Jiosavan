@@ -152,6 +152,17 @@ _NODE = shutil.which("node")
 if _NODE:
     YDL_BASE["js_runtimes"] = {"node": {"path": _NODE}}
 
+# The plugin gives bgutil 20 s to produce a token. Running BotGuard in node on a small
+# instance takes longer than that, and the first request pays for it; the plugin then keeps
+# the token in its on-disk cache for TOKEN_TTL hours, so only the first song is slow.
+try:
+    from yt_dlp_plugins.extractor.getpot_bgutil import BgUtilPTPBase
+
+    BgUtilPTPBase._GETPOT_TIMEOUT = float(os.getenv("BGUTIL_TIMEOUT", "90"))
+    print("bgutil: PO token timeout raised to %.0f s" % BgUtilPTPBase._GETPOT_TIMEOUT)
+except Exception as e:
+    print("bgutil: could not raise the PO token timeout (%s)" % e)
+
 YDL_INFO = {**YDL_BASE, "skip_download": True}
 
 # ------------------------------------------------------------------
