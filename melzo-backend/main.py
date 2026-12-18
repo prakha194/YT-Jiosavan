@@ -453,9 +453,50 @@ def yt_size(f: dict, duration: int) -> int:
     return 0
 
 
+# If the configured clients answer without usable formats (no PO token, or a video only
+# some clients can see), the same video is asked again with other client sets before failing.
+YT_FALLBACKS = [
+    None,                       # mweb, tv, web_safari (YDL_BASE)
+    ["default", "web_safari"],
+    ["android_vr", "tv"],
+    ["ios"],
+]
+
+
 def yt_extract(url: str) -> dict:
-    with yt_dlp.YoutubeDL(YDL_INFO) as ydl:
-        return ydl.extract_info(url, download=False)
+    first_error = None
+    no_formats = None
+    for clients in YT_FALLBACKS:
+        opts = dict(YDL_INFO)
+        if clients:
+            args = dict(opts.get("extractor_args") or {})
+            youtube = dict(args.get("youtube") or {})
+            youtube["player_client"] = clients
+            args["youtube"] = youtube
+            opts["extractor_args"] = args
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+        except Exception as e:
+            # "Requested format is not available" means the clients answered but handed over
+            # nothing usable: another client set may still work, so it is not the final error.
+            if "Requested format is not available" in str(e):
+                no_formats = RuntimeError(
+                    "YouTube returned no usable formats for this video "
+                    "(a PO token or cookies are missing)"
+                )
+            elif first_error is None:
+                first_error = e
+            continue
+        if info and (info.get("formats") or []):
+            return info
+        no_formats = RuntimeError(
+            "YouTube returned no usable formats for this video "
+            "(a PO token or cookies are missing)"
+        )
+    # The first client's error is usually the real reason (bot check, age gate);
+    # the generic one only stands when every client answered without formats.
+    raise first_error or no_formats or RuntimeError("YouTube extraction failed")
 
 
 def analyze_youtube(url: str) -> dict:
