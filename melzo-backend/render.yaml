@@ -1,11 +1,15 @@
 services:
   - type: web
-    name: yt-jiosavan-api
+    name: melzo-backend
     runtime: docker
     plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    # The Dockerfile is not at the repo root, so Render has to be told where it is.
     dockerContext: ./melzo-backend
     dockerfilePath: ./melzo-backend/Dockerfile
-    healthCheckPath: /health
     envVars:
+      - key: TOKEN_SECRET
+        generateValue: true
       - key: PORT
         value: 8000

@@ -5,3 +5,6 @@ venv/
 .env
 *.log
 .DS_Store
+
+# yt-dlp cookies, if you add them: never commit
+cookies.txt
