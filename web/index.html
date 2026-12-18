@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>YouTube × JioSaavn</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #141821;
+    --panel2: #1b2030;
+    --border: #262c3d;
+    --text: #e6e8ee;
+    --muted: #8b91a4;
+    --accent: #ff2e63;
+    --accent2: #8f5bff;
+    --ok: #2ecc71;
+    --warn: #f1c40f;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(1000px 500px at 15% -10%, #1a1230 0%, transparent 60%),
+      radial-gradient(900px 450px at 95% 0%, #10243b 0%, transparent 55%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 22px 14px 120px;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 24px;
+    margin: 0;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #fff 10%, #ff9bb4 55%, #b48bff 95%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 18px;
+  }
+
+  .search-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 18px;
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .input-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 13px 14px;
+    font-size: 14px;
+    background: #0f131b;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    outline: none;
+  }
+  .input-row input:focus { border-color: var(--accent2); }
+
+  .btn {
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 12px 16px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    white-space: nowrap;
+  }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.ghost {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn.ghost:hover { border-color: var(--accent2); }
+  .btn.full { width: 100%; }
+
+  .error {
+    display: none;
+    padding: 12px 14px;
+    background: #3a1420;
+    border: 1px solid #6b2135;
+    border-radius: 12px;
+    color: #ffb3c0;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .error.show { display: block; }
+
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 28px 10px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .loading.show { display: block; }
+  .spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .9s linear infinite;
+    margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .track {
+    display: flex;
+    gap: 12px;
+    padding: 14px;
+    align-items: center;
+  }
+  .thumb {
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: #000;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+  }
+  .track-info { min-width: 0; flex: 1; }
+  .track-info h2 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .track-info .who {
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 6px;
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .badge.yt { color: #ff7a8a; border-color: #5a2530; background: #2b1219; }
+  .badge.jio { color: #6ee7b7; border-color: #1c4f3a; background: #10261d; }
+  .badge.ytm { color: #c4b5fd; border-color: #3d2e6b; background: #1a1430; }
+
+  .switch-row {
+    display: flex;
+    gap: 8px;
+    padding: 0 14px 14px;
+    flex-wrap: wrap;
+  }
+  .switch-btn {
+    flex: 1;
+    min-width: 140px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .switch-btn.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-color: transparent;
+    color: #fff;
+  }
+
+  .section-title {
+    padding: 12px 14px 4px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .q-list { padding: 6px 10px 12px; }
+
+  .q-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 10px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    margin-top: 6px;
+    background: #10141d;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .q-row:hover { border-color: #333c54; }
+  .q-row.selected {
+    border-color: var(--accent2);
+    background: #18152b;
+  }
+  .q-left { flex: 1; min-width: 0; }
+  .q-name {
+    font-size: 14px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .q-pill {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #232a3d;
+    color: #cbd5e1;
+    font-weight: 700;
+  }
+  .q-pill.k4 { background: linear-gradient(135deg, #5b21b6, #1d4ed8); color: #fff; }
+  .q-pill.merge { background: #3a2c14; color: var(--warn); }
+  .q-pill.audio { background: #123322; color: var(--ok); }
+  .q-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  .q-size {
+    font-size: 13px;
+    font-weight: 700;
+    color: #cbd5e1;
+    white-space: nowrap;
+  }
+  .dl-btn {
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 9px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .dl-btn:active { transform: scale(.98); }
+
+  .fast-bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: rgba(14,17,24,.96);
+    border-top: 1px solid var(--border);
+    padding: 10px 14px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    backdrop-filter: blur(10px);
+    z-index: 20;
+  }
+  .fast-bar.show { display: flex; }
+  .fast-info {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .fast-info strong {
+    display: block;
+    color: var(--text);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fast-btn {
+    padding: 11px 18px;
+    font-size: 14px;
+    font-weight: 800;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .empty {
+    color: var(--muted);
+    font-size: 13px;
+    padding: 18px 14px;
+    text-align: center;
+  }
+  .foot {
+    text-align: center;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 18px;
+  }
+  @media (max-width: 560px) {
+    h1 { font-size: 21px; }
+    .q-row { flex-wrap: wrap; }
+    .q-size { margin-left: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>YouTube × JioSaavn</h1>
+  </div>
+  <div class="sub">Paste a YouTube, YouTube Music, or JioSaavn link to fetch qualities and download.</div>
+
+  <div class="search-card">
+    <div class="input-row">
+      <input id="url" placeholder="Paste YouTube / YT Music / JioSaavn URL" autocomplete="off" />
+      <button class="btn ghost" id="pasteBtn" title="Paste">Paste</button>
+    </div>
+    <button class="btn full" id="searchBtn">Search</button>
+  </div>
+
+  <div class="error" id="error"></div>
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    Fetching qualities…
+  </div>
+
+  <div id="result"></div>
+
+  <div class="foot">Personal use only. Respect copyright and each platform’s terms.</div>
+</div>
+
+<div class="fast-bar" id="fastBar">
+  <div class="fast-info">
+    <span>Selected</span>
+    <strong id="fastLabel">—</strong>
+  </div>
+  <button class="fast-btn" id="fastDownloadBtn">Fast Download</button>
+</div>
+
+<script>
+const API_BASE = "https://yt-jiosavan.onrender.com";
+
+const $ = (s) => document.querySelector(s);
+const urlInput = $("#url");
+const pasteBtn = $("#pasteBtn");
+const searchBtn = $("#searchBtn");
+const errorBox = $("#error");
+const loadingBox = $("#loading");
+const resultBox = $("#result");
+const fastBar = $("#fastBar");
+const fastLabel = $("#fastLabel");
+const fastDownloadBtn = $("#fastDownloadBtn");
+
+let state = {
+  data: null,
+  sourceType: "",       // "youtube" | "youtube_music" | "jiosaavn"
+  view: "main",         // "main" | "jio_match"
+  selected: null,       // { downloadUrl, label, kind }
+  jioMatch: null,
+  jioLoading: false,
+  jioError: "",
+};
+
+function absUrl(u) {
+  if (!u) return "";
+  if (/^https?:\/\//i.test(u)) return u;
+  return API_BASE + (u.startsWith("/") ? u : "/" + u);
+}
+
+function fmtSize(bytes) {
+  if (!bytes || bytes <= 0) return "—";
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+}
+
+function fmtDuration(sec) {
+  if (!sec) return "";
+  sec = Math.floor(sec);
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function showError(msg) {
+  errorBox.textContent = msg;
+  errorBox.classList.add("show");
+}
+function hideError() {
+  errorBox.textContent = "";
+  errorBox.classList.remove("show");
+}
+
+function triggerBrowserDownload(url, filename) {
+  const full = absUrl(url);
+  const a = document.createElement("a");
+  a.href = full;
+  // For cross-origin, browser uses Content-Disposition header from backend
+  a.download = filename || "";
+  a.target = "_blank";
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function selectQuality(item, kind) {
+  state.selected = {
+    downloadUrl: item.download_url,
+    label: item.label + " · " + fmtSize(item.size) + " · " + (kind === "audio" ? "Audio" : "Video"),
+    kind,
+  };
+  render();
+}
+
+function clearSelection() {
+  state.selected = null;
+  render();
+}
+
+function detectUrlType(url) {
+  const low = url.toLowerCase();
+  if (low.includes("jiosaavn.com")) return "jiosaavn";
+  if (low.includes("music.youtube.com")) return "youtube_music";
+  if (low.includes("youtube.com") || low.includes("youtu.be")) return "youtube";
+  return "";
+}
+
+async function fetchAnalyze(url) {
+  const r = await fetch(API_BASE + "/api/analyze?url=" + encodeURIComponent(url));
+  const data = await r.json().catch(() => null);
+  if (!r.ok) {
+    throw new Error((data && (data.detail || data.message)) || ("Request failed (" + r.status + ")"));
+  }
+  return data;
+}
+
+async function fetchJioMatch(data) {
+  state.jioLoading = true;
+  state.jioError = "";
+  render();
+
+  const query = [data.title, data.artist].filter(Boolean).join(" ").trim();
+  if (!query) {
+    state.jioLoading = false;
+    state.jioError = "No title/artist available to match JioSaavn.";
+    render();
+    return;
+  }
+
+  try {
+    const r = await fetch(API_BASE + "/api/jiosaavn/search?q=" + encodeURIComponent(query));
+    const json = await r.json().catch(() => null);
+    if (!r.ok) {
+      state.jioError = (json && json.detail) || "JioSaavn match endpoint not found. Update backend with /api/jiosaavn/search.";
+      state.jioMatch = null;
+    } else {
+      state.jioMatch = json;
+    }
+  } catch (e) {
+    state.jioError = "Network error while matching JioSaavn: " + e.message;
+  } finally {
+    state.jioLoading = false;
+    render();
+  }
+}
+
+function sourceBadge(data) {
+  if (data.source === "jiosaavn") {
+    return `<span class="badge jio">JioSaavn</span>`;
+  }
+  if (state.sourceType === "youtube_music") {
+    return `<span class="badge ytm">YouTube Music</span>`;
+  }
+  return `<span class="badge yt">YouTube</span>`;
+}
+
+function renderTrackCard(data, extraSwitchHtml = "") {
+  return `
+    <div class="card">
+      <div class="track">
+        <img class="thumb" src="${esc(data.image || "")}" alt="" loading="lazy" />
+        <div class="track-info">
+          <h2>${esc(data.title || "Unknown title")}</h2>
+          <div class="who">${esc(data.artist || data.album || "")}</div>
+          <div class="badges">
+            ${sourceBadge(data)}
+            ${data.duration ? `<span class="badge">${fmtDuration(data.duration)}</span>` : ""}
+            ${data.album ? `<span class="badge">${esc(data.album)}</span>` : ""}
+          </div>
+        </div>
+      </div>
+      ${extraSwitchHtml}
+    </div>
+  `;
+}
+
+function renderJioQualities(data, titlePrefix = "") {
+  const qualities = data.qualities || [];
+  if (!qualities.length) {
+    return `<div class="empty">No JioSaavn qualities returned.</div>`;
+  }
+
+  const rows = qualities.map((q, idx) => {
+    const selected =
+      state.selected &&
+      state.selected.downloadUrl === q.download_url &&
+      state.selected.kind === "jio";
+
+    return `
+      <div class="q-row ${selected ? "selected" : ""}" data-kind="jio" data-idx="${idx}">
+        <div class="q-left">
+          <div class="q-name">
+            ${esc(q.label)}
+            <span class="q-pill audio">${esc((q.format || "m4a").toUpperCase())}</span>
+          </div>
+          <div class="q-meta">${titlePrefix}Audio · ${esc(q.label)}</div>
+        </div>
+        <div class="q-size">${fmtSize(q.size)}</div>
+        <button class="dl-btn" data-direct-kind="jio" data-idx="${idx}">Download</button>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    <div class="card">
+      <div class="section-title">
+        <span>JioSaavn Audio Qualities</span>
+        <span>${qualities.length} formats</span>
+      </div>
+      <div class="q-list">${rows}</div>
+    </div>
+  `;
+}
+
+function renderYoutubeView(data) {
+  const isMusic = state.sourceType === "youtube_music";
+  const video = data.video || [];
+  const audio = data.audio || [];
+
+  const switchHtml = `
+    <div class="switch-row">
+      <button class="switch-btn ${state.view === "main" ? "active" : ""}" id="tabYt">
+        ${isMusic ? "YouTube Music Qualities" : "YouTube Video Qualities"}
+      </button>
+      <button class="switch-btn ${state.view === "jio_match" ? "active" : ""}" id="tabJio">
+        Switch to JioSaavn
+      </button>
+    </div>
+  `;
+
+  let html = renderTrackCard(data, switchHtml);
+
+  if (state.view === "jio_match") {
+    if (state.jioLoading) {
+      html += `<div class="card"><div class="empty">Matching song on JioSaavn…</div></div>`;
+      return html;
+    }
+    if (state.jioError) {
+      html += `<div class="card"><div class="empty">${esc(state.jioError)}</div></div>`;
+      return html;
+    }
+    if (!state.jioMatch) {
+      html += `<div class="card"><div class="empty">No JioSaavn match found yet.</div></div>`;
+      return html;
+    }
+    html += renderTrackCard(state.jioMatch);
+    html += renderJioQualities(state.jioMatch, "Matched · ");
+    return html;
+  }
+
+  // Main YouTube / YT Music view
+  if (video.length) {
+    const vRows = video.map((f, idx) => {
+      const is4k = (f.height || 0) >= 2160;
+      const selected =
+        state.selected &&
+        state.selected.downloadUrl === f.download_url &&
+        state.selected.kind === "video";
+
+      return `
+        <div class="q-row ${selected ? "selected" : ""}" data-kind="video" data-idx="${idx}">
+          <div class="q-left">
+            <div class="q-name">
+              ${esc(f.label)}
+              ${is4k ? `<span class="q-pill k4">4K</span>` : `<span class="q-pill">${esc((f.ext || "mp4").toUpperCase())}</span>`}
+              ${f.mode === "video-only" ? `<span class="q-pill merge">video only · merges audio</span>` : `<span class="q-pill audio">video + audio</span>`}
+            </div>
+            <div class="q-meta">
+              ${f.fps ? f.fps + " fps · " : ""}${esc(f.vcodec || "")}
+              ${f.mode === "video-only" ? " · server merges with audio before download" : ""}
+            </div>
+          </div>
+          <div class="q-size">${fmtSize(f.size)}</div>
+          <button class="dl-btn" data-direct-kind="video" data-idx="${idx}">Download</button>
+        </div>
+      `;
+    }).join("");
+
+    html += `
+      <div class="card">
+        <div class="section-title">
+          <span>Video Qualities (up to 4K)</span>
+          <span>${video.length} formats</span>
+        </div>
+        <div class="q-list">${vRows}</div>
+      </div>
+    `;
+  }
+
+  if (audio.length) {
+    const aRows = audio.map((f, idx) => {
+      const selected =
+        state.selected &&
+        state.selected.downloadUrl === f.download_url &&
+        state.selected.kind === "audio";
+
+      return `
+        <div class="q-row ${selected ? "selected" : ""}" data-kind="audio" data-idx="${idx}">
+          <div class="q-left">
+            <div class="q-name">
+              ${esc(f.label)}
+              <span class="q-pill audio">AUDIO ONLY</span>
+              <span class="q-pill">${esc((f.ext || "m4a").toUpperCase())}</span>
+            </div>
+            <div class="q-meta">${esc(f.acodec || "")}</div>
+          </div>
+          <div class="q-size">${fmtSize(f.size)}</div>
+          <button class="dl-btn" data-direct-kind="audio" data-idx="${idx}">Download</button>
+        </div>
+      `;
+    }).join("");
+
+    html += `
+      <div class="card">
+        <div class="section-title">
+          <span>Audio Only Qualities</span>
+          <span>${audio.length} formats</span>
+        </div>
+        <div class="q-list">${aRows}</div>
+      </div>
+    `;
+  }
+
+  if (!video.length && !audio.length) {
+    html += `<div class="card"><div class="empty">No downloadable formats found for this URL.</div></div>`;
+  }
+
+  return html;
+}
+
+function renderJiosaavnView(data) {
+  let html = renderTrackCard(data);
+  html += renderJioQualities(data);
+  return html;
+}
+
+function render() {
+  if (!state.data) {
+    resultBox.innerHTML = "";
+    fastBar.classList.remove("show");
+    return;
+  }
+
+  if (state.sourceType === "jiosaavn") {
+    resultBox.innerHTML = renderJiosaavnView(state.data);
+  } else {
+    resultBox.innerHTML = renderYoutubeView(state.data);
+  }
+
+  // Update fast download bar
+  if (state.selected && state.selected.downloadUrl) {
+    fastLabel.textContent = state.selected.label;
+    fastBar.classList.add("show");
+  } else {
+    fastBar.classList.remove("show");
+  }
+
+  bindDynamicEvents();
+}
+
+function bindDynamicEvents() {
+  // Tabs
+  const tabYt = document.getElementById("tabYt");
+  const tabJio = document.getElementById("tabJio");
+  if (tabYt) {
+    tabYt.onclick = () => {
+      state.view = "main";
+      render();
+    };
+  }
+  if (tabJio) {
+    tabJio.onclick = () => {
+      state.view = "jio_match";
+      if (!state.jioMatch && !state.jioLoading) {
+        fetchJioMatch(state.data);
+      } else {
+        render();
+      }
+    };
+  }
+
+  // Quality rows click -> select
+  resultBox.querySelectorAll(".q-row").forEach((row) => {
+    row.addEventListener("click", (e) => {
+      if (e.target.closest(".dl-btn")) return;
+
+      const kind = row.dataset.kind;
+      const idx = Number(row.dataset.idx);
+      let item = null;
+
+      if (kind === "video") item = (state.data.video || [])[idx];
+      else if (kind === "audio") item = (state.data.audio || [])[idx];
+      else if (kind === "jio") {
+        const source = state.view === "jio_match" ? state.jioMatch : state.data;
+        item = (source.qualities || [])[idx];
+      }
+
+      if (item) selectQuality(item, kind === "jio" ? "jio" : kind);
+    });
+  });
+
+  // Direct download buttons
+  resultBox.querySelectorAll(".dl-btn").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const kind = btn.dataset.directKind;
+      const idx = Number(btn.dataset.idx);
+
+      let item = null;
+      if (kind === "video") item = (state.data.video || [])[idx];
+      else if (kind === "audio") item = (state.data.audio || [])[idx];
+      else if (kind === "jio") {
+        const source = state.view === "jio_match" ? state.jioMatch : state.data;
+        item = (source.qualities || [])[idx];
+      }
+
+      if (item && item.download_url) {
+        const titleBase = (kind === "jio"
+          ? (state.view === "jio_match" ? state.jioMatch.title : state.data.title)
+          : state.data.title) || "download";
+        const ext = item.ext || item.format || "bin";
+        const safe = String(titleBase).replace(/[^\w\s\-]/g, "").trim().slice(0, 60) || "download";
+        triggerBrowserDownload(item.download_url, `${safe}-${item.label || ""}.${ext}`);
+      }
+    });
+  });
+}
+
+fastDownloadBtn.addEventListener("click", () => {
+  if (!state.selected || !state.selected.downloadUrl) return;
+  const base = state.selected.label.replace(/\s+/g, "_");
+  triggerBrowserDownload(state.selected.downloadUrl, base);
+});
+
+async function doSearch() {
+  const url = urlInput.value.trim();
+  if (!url) return;
+
+  hideError();
+  state.data = null;
+  state.selected = null;
+  state.jioMatch = null;
+  state.jioError = "";
+  state.jioLoading = false;
+  state.view = "main";
+
+  const type = detectUrlType(url);
+  if (!type) {
+    showError("Please paste a valid YouTube, YouTube Music, or JioSaavn link.");
+    return;
+  }
+
+  state.sourceType = type;
+  loadingBox.classList.add("show");
+  searchBtn.disabled = true;
+  resultBox.innerHTML = "";
+  fastBar.classList.remove("show");
+
+  try {
+    const data = await fetchAnalyze(url);
+    state.data = data;
+    // If YouTube Music link, optionally auto-fetch Jio match in background? No, keep explicit switch button, but can prefetch silently
+    render();
+  } catch (e) {
+    showError(e.message || "Failed to fetch");
+  } finally {
+    loadingBox.classList.remove("show");
+    searchBtn.disabled = false;
+  }
+}
+
+pasteBtn.addEventListener("click", async () => {
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        urlInput.value = text.trim();
+        urlInput.focus();
+      }
+    } else {
+      urlInput.focus();
+    }
+  } catch (e) {
+    urlInput.focus();
+  }
+});
+
+searchBtn.addEventListener("click", doSearch);
+urlInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") doSearch();
+});
+</script>
+</body>
+</html>

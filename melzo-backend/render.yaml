@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: melzo-backend
+    name: yt-jiosavan
     runtime: docker
     plan: free
     healthCheckPath: /health
