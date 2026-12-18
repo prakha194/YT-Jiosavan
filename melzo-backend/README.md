@@ -1,16 +1,136 @@
-# melzo-backend
+# Melzo Backend
 
-The server for this project. `main.py` is the entry point; everything else is the packaging
-around it.
+Auto-detects YouTube, YouTube Music and JioSaavn URLs. Returns qualities up to 4K and audio-only,
+and streams or downloads through an HMAC-signed proxy.
 
+## Endpoints
+
+| Route | Returns |
+|---|---|
+| `GET /health` | `{ "ok": true, "version": "1.0.0" }` |
+| `GET /api/analyze?url=...` | full info plus qualities, each with `stream_url` and `download_url` |
+| `GET /api/proxy?t=<token>` | streams the signed address, Range passed through (seeking works) |
+| `GET /api/proxy?t=<token>&dl=1` | the same, sent as an attachment |
+| `GET /api/merge?video_id=...&format_id=...` | video-only format + audio, merged to MP4 with ffmpeg |
+
+## Response shape
+
+The frontend consumes this. YouTube:
+
+```json
+{
+  "source": "youtube",
+  "title": "...",
+  "artist": "...",
+  "image": "https://...",
+  "duration": 213,
+  "video": [
+    {
+      "label": "2160p",
+      "height": 2160,
+      "mode": "video-only",
+      "ext": "mp4",
+      "size": 480000000,
+      "playable": false,
+      "downloadable": true,
+      "stream_url": null,
+      "download_url": "/api/merge?video_id=...&format_id=313",
+      "note": "video only · merged with audio on download"
+    },
+    {
+      "label": "360p",
+      "height": 360,
+      "mode": "progressive",
+      "ext": "mp4",
+      "size": 12000000,
+      "playable": true,
+      "downloadable": true,
+      "stream_url": "/api/proxy?t=...",
+      "download_url": "/api/proxy?t=...&dl=1",
+      "note": "video + audio"
+    }
+  ],
+  "audio": [
+    {
+      "label": "160 kbps",
+      "abr": 160,
+      "ext": "webm",
+      "size": 4200000,
+      "playable": true,
+      "downloadable": true,
+      "stream_url": "/api/proxy?t=...",
+      "download_url": "/api/proxy?t=...&dl=1"
+    }
+  ]
+}
 ```
-melzo-backend/
-├── main.py           # the server (entry point)
-├── requirements.txt  # dependencies
-├── Dockerfile        # container image
-├── render.yaml       # Render blueprint for this folder
-└── README.md
+
+JioSaavn:
+
+```json
+{
+  "source": "jiosaavn",
+  "title": "Song Name",
+  "artist": "Artist",
+  "album": "Album",
+  "image": "https://...",
+  "duration": 236,
+  "qualities": [
+    {
+      "label": "320 kbps",
+      "kbps": 320,
+      "format": "m4a",
+      "size": 9440000,
+      "playable": true,
+      "downloadable": true,
+      "stream_url": "/api/proxy?t=...",
+      "download_url": "/api/proxy?t=...&dl=1"
+    }
+  ]
+}
 ```
+
+`size` is bytes: 9,440,000 is about 9 MB. Video-only qualities carry no `stream_url`, because the
+player cannot play them until the merge produces a file.
+
+## Deploy to Render
+
+1. The code is in this repository, in `melzo-backend/`.
+2. Render → **New +** → **Web Service** → connect the repository.
+3. Render reads `render.yaml` and builds `melzo-backend/Dockerfile` with `melzo-backend` as the
+   context. Doing it by hand instead: Runtime **Docker**, Dockerfile path
+   `melzo-backend/Dockerfile`, health check path `/health`.
+4. **Deploy** and note the URL. The first build takes 3–5 minutes (ffmpeg + yt-dlp).
+
+Free tier sleeps after inactivity: the first request afterwards takes 15–50 s to wake.
+
+## Verify after deploy
+
+Replace `YOUR-URL` with your Render service URL.
+
+```bash
+# 1. Health
+curl "https://YOUR-URL.onrender.com/health"
+# → {"ok":true,"version":"1.0.0"}
+
+# 2. YouTube
+curl "https://YOUR-URL.onrender.com/api/analyze?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+# → {"source":"youtube","title":...,"video":[...],"audio":[...]}
+
+# 3. JioSaavn
+curl "https://YOUR-URL.onrender.com/api/analyze?url=https://www.jiosaavn.com/song/..."
+# → {"source":"jiosaavn","qualities":[...]}
+```
+
+## Environment variables
+
+| Key | |
+|---|---|
+| `TOKEN_SECRET` | HMAC secret for the proxy tokens; `render.yaml` generates it. Without it the code falls back to a development string, so set it in production |
+| `PORT` | the port uvicorn binds; Render sets it, default 8000 |
+| `YTDL_COOKIES` | path to a `cookies.txt` for age-restricted YouTube videos (default `cookies.txt`, used only if it exists) |
+
+Never commit `cookies.txt` or a `.env`: they are git-ignored here, and they are logins, not source.
 
 ## Run locally
 
@@ -21,31 +141,4 @@ pip install -r requirements.txt
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-The app is `main:app` (FastAPI). The port comes from `PORT`, default 8000; Docker and Render both set it.
-The image installs `ffmpeg`, so the container can mux streams.
-
-## Deploy on Render
-
-Point Render at this repository and it picks up `render.yaml`: it builds `melzo-backend/Dockerfile`
-with `melzo-backend` as the context and checks `/health`.
-
-## Endpoints
-
-| Route | |
-|---|---|
-| `GET /health` | `{ok, version}` — the Render health check |
-| `GET /api/analyze?url=` | source, title, artist, duration, image, and the qualities |
-| `GET /api/proxy?t=&dl=1` | streams a signed address (Range passed through); `dl=1` sends it as an attachment |
-| `GET /api/merge?video_id=&format_id=` | merges a video-only format with audio through ffmpeg and returns the mp4 |
-
-## Secrets
-
-`TOKEN_SECRET` signs the proxy tokens: Render generates it (`generateValue: true` in
-`render.yaml`); without it the code falls back to a development string, so set it in production.
-
-A `cookies.txt` for `YTDL_COOKIES` is optional and git-ignored — put it in the host's secret files,
-never in this repo.
-
-Keys and tokens go in the host's environment variables (Render → Environment), never in this
-folder. Locally, put them in `melzo-backend/.env`, which is git-ignored; list the names only in a
-`.env.example`.
+ffmpeg must be on PATH for `/api/merge`; the Docker image installs it.
