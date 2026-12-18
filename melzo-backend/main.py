@@ -59,11 +59,14 @@ YDL_BASE = {
             # with no usable address, which reads as "Requested format is not available"
             "fetch_pot": ["always"],
         },
-        # The plugin reads its own argument, not a youtube one: with it missing, all three
-        # bgutil providers report "unavailable" and no token is ever generated.
+        # The plugin reads its own arguments, not a youtube one, and every value has to be a
+        # list: a plain string is split into single characters and the plugin cannot use it.
+        # The image runs the HTTP provider on 127.0.0.1:4416; it is preferred over the script,
+        # which stays configured as the fallback.
+        "youtubepot-bgutilhttp": {
+            "base_url": ["http://127.0.0.1:4416"],
+        },
         "youtubepot-bgutilscript": {
-            # a plain string here is read as a list of single characters by yt-dlp,
-            # which the plugin then cannot resolve; the value has to be a list
             "server_home": [BGUTIL_HOME],
         },
     },
