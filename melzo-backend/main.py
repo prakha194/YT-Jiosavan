@@ -116,6 +116,34 @@ def detect_source(url: str) -> str | None:
 # ==================================================================
 # JioSaavn
 # ==================================================================
+def jio_extract_parts(url: str):
+    m = re.search(r"/song/([^/]+)/([A-Za-z0-9_-]{4,})", url)
+    if m:
+        return "song", m.group(2), m.group(1).replace("-", " ")
+
+    m = re.search(r"/album/([^/]+)/([A-Za-z0-9_-]{4,})", url)
+    if m:
+        return "album", m.group(2), m.group(1).replace("-", " ")
+
+    m = re.search(r"/playlist/([^/]+)/([A-Za-z0-9_-]{4,})", url)
+    if m:
+        return "playlist", m.group(2), m.group(1).replace("-", " ")
+
+    m = re.search(r"/artist/([^/]+)/([A-Za-z0-9_-]{4,})", url)
+    if m:
+        return "artist", m.group(2), m.group(1).replace("-", " ")
+
+    m = re.search(r"/s/([A-Za-z0-9_-]{4,})", url)
+    if m:
+        return "song", m.group(1), None
+
+    qs = parse_qs(urlparse(url).query)
+    if "song" in qs:
+        return "song", qs["song"][0], None
+
+    return None, None, None
+
+
 def jio_extract_id(url: str) -> str | None:
     m = re.search(r"/s/([A-Za-z0-9_-]{4,})", url)
     if m:
@@ -143,28 +171,104 @@ def jio_des_decrypt(text: str) -> str:
     return url
 
 
+def jio_api_call(params: dict, timeout: int = 10) -> dict:
+    r = requests.get(JIO_API, params=params, headers=JIO_HEADERS, timeout=timeout)
+    r.raise_for_status()
+    return r.json()
+
+
 def jio_details(song_id: str) -> dict | None:
-    r = requests.get(
-        JIO_API,
-        params={
+    if not song_id:
+        return None
+
+    # 1. song.getDetails with cc=in
+    try:
+        body = jio_api_call({
             "__call": "song.getDetails",
             "pids": song_id,
             "_format": "json",
             "_marker": 0,
             "api_version": 4,
             "ctx": "web6dot0",
-        },
-        headers=JIO_HEADERS,
-        timeout=10,
-    )
-    r.raise_for_status()
-    body = r.json()
-    songs = body.get("songs") or {}
-    if isinstance(songs, dict):
-        return songs.get(song_id) or (list(songs.values())[0] if songs else None)
-    if isinstance(songs, list) and songs:
-        return songs[0]
+            "cc": "in",
+        })
+        songs = body.get("songs") or {}
+        if isinstance(songs, dict):
+            song = songs.get(song_id) or (list(songs.values())[0] if songs else None)
+            if song:
+                return song
+        elif isinstance(songs, list) and songs:
+            return songs[0]
+    except Exception:
+        pass
+
+    # 2. webapi.get by token
+    try:
+        body = jio_api_call({
+            "__call": "webapi.get",
+            "token": song_id,
+            "type": "song",
+            "_format": "json",
+            "_marker": 0,
+            "api_version": 4,
+            "ctx": "web6dot0",
+            "cc": "in",
+        })
+        songs = body.get("songs")
+        if isinstance(songs, list) and songs:
+            return songs[0]
+    except Exception:
+        pass
+
     return None
+
+
+def jio_search_results(query: str, limit: int = 5) -> list:
+    if not query:
+        return []
+    try:
+        body = jio_api_call({
+            "__call": "search.getResults",
+            "q": query,
+            "_format": "json",
+            "_marker": 0,
+            "api_version": 4,
+            "ctx": "web6dot0",
+            "cc": "in",
+            "n": limit,
+            "p": 1,
+        })
+    except Exception:
+        return []
+    results = body.get("results") or []
+    return results if isinstance(results, list) else []
+
+
+def jio_search_fallback(slug: str) -> dict | None:
+    if not slug:
+        return None
+    results = jio_search_results(slug, 5)
+    for r in results:
+        sid = r.get("id")
+        if not sid:
+            continue
+        detail = jio_details(sid)
+        if detail:
+            return detail
+    return None
+
+
+def jio_auth_url(encrypted_url: str, kbps: int = 320) -> str | None:
+    try:
+        body = jio_api_call({
+            "__call": "song.generateAuthToken",
+            "url": encrypted_url,
+            "bitrate": str(kbps),
+            "api_version": "4",
+        })
+        return body.get("auth_url")
+    except Exception:
+        return None
 
 
 def jio_build_url(base_url: str, kbps: int) -> str:
@@ -176,23 +280,35 @@ def jio_build_url(base_url: str, kbps: int) -> str:
 
 
 def analyze_jiosaavn(url: str) -> dict:
-    song_id = jio_extract_id(url)
-    if not song_id:
-        raise HTTPException(400, "Could not extract JioSaavn song id from URL")
+    kind, token, slug = jio_extract_parts(url)
+    if not token:
+        raise HTTPException(400, "Could not extract a JioSaavn id from URL")
+    if kind != "song":
+        raise HTTPException(400, f"{kind} links are not supported yet: give a song link")
 
-    song = jio_details(song_id)
+    song = jio_details(token)
+    if not song and slug:
+        song = jio_search_fallback(slug)
     if not song:
         raise HTTPException(404, "Song not found on JioSaavn")
+
+    song_id = song.get("id") or token
 
     info = song.get("more_info") or {}
     enc = info.get("encrypted_media_url") or song.get("encrypted_media_url")
     if not enc:
         raise HTTPException(404, "No encrypted media URL")
 
+    # DES-decrypt + bitrate replace is the primary route; generateAuthToken is the fallback
+    # for the songs where the decrypted address is not enough.
     try:
         base_url = jio_des_decrypt(enc)
-    except Exception as e:
-        raise HTTPException(500, f"Decrypt failed: {e}")
+    except Exception:
+        base_url = ""
+    if not base_url:
+        base_url = jio_auth_url(enc, 320) or ""
+    if not base_url:
+        raise HTTPException(500, "Could not resolve the media URL")
 
     base_url = base_url.split("?")[0]
     base_url = base_url.replace("preview.saavncdn.com", "aac.saavncdn.com")

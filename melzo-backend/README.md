@@ -13,6 +13,9 @@ and streams or downloads through an HMAC-signed proxy.
 | `GET /api/proxy?t=<token>&dl=1` | the same, sent as an attachment |
 | `GET /api/merge?video_id=...&format_id=...` | video-only format + audio, merged to MP4 with ffmpeg |
 
+JioSaavn: only **song** links are resolved (`/song/<slug>/<id>`, `/s/<id>`, `?song=<id>`). Album,
+playlist and artist links are recognised but answer `400` until those are implemented.
+
 ## Response shape
 
 The frontend consumes this. YouTube:
