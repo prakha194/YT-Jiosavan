@@ -135,7 +135,9 @@ curl "https://YOUR-URL.onrender.com/api/analyze?url=https://www.jiosaavn.com/son
 | `YTDL_COOKIES_TEXT` | the cookies **file's contents** pasted into the variable; written to `/tmp/ytdl-cookies.txt` at startup |
 | `YTDL_COOKIES_B64` | the same, base64-encoded, if the newlines get mangled |
 
-Cookies are the `Netscape HTTP Cookie File` text exported from a browser. Put the text in
+Cookies are either the `Netscape HTTP Cookie File` text exported from a browser, or a JSON cookie
+export (a `[ { "name": ..., "value": ... } ]` array) — the latter is converted to Netscape lines at
+startup. Put the text in
 `YTDL_COOKIES_TEXT`, not in `YTDL_COOKIES` — that one is a path, and the app says so in the log if
 it finds cookie text there.
 

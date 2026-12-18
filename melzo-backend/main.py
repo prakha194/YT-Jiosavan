@@ -63,6 +63,34 @@ YDL_BASE = {
 
 if not os.path.exists(BGUTIL_SCRIPT):
     print("WARNING: bgutil script not found at " + BGUTIL_SCRIPT)
+def _netscape_from_json(text: str) -> str:
+    """Some exporters give a JSON array of cookies; yt-dlp wants the Netscape lines."""
+    try:
+        items = json.loads(text)
+    except Exception:
+        return ""
+    if not isinstance(items, list):
+        return ""
+    lines = ["# Netscape HTTP Cookie File", ""]
+    for c in items:
+        if not isinstance(c, dict):
+            continue
+        name = str(c.get("name") or "")
+        domain = str(c.get("domain") or "")
+        if not name or not domain:
+            continue
+        value = str(c.get("value") or "")
+        include = "TRUE" if domain.startswith(".") else "FALSE"
+        secure = "TRUE" if c.get("secure") else "FALSE"
+        try:
+            expiry = int(float(c.get("expirationDate") or 0))
+        except Exception:
+            expiry = 0
+        path = str(c.get("path") or "/")
+        lines.append("\t".join([domain, include, path, secure, str(expiry), name, value]))
+    return "\n".join(lines) + "\n" if len(lines) > 2 else ""
+
+
 def _cookie_file() -> str:
     """A cookies file on disk, or cookie text handed over in an environment variable."""
     path = os.getenv("YTDL_COOKIES", "cookies.txt")
@@ -73,6 +101,11 @@ def _cookie_file() -> str:
             text = base64.b64decode(b64).decode("utf-8", "ignore")
         except Exception:
             text = ""
+    if text.strip().startswith("["):
+        converted = _netscape_from_json(text)
+        if converted:
+            print("cookies: converted a JSON cookie export to Netscape format")
+            text = converted
     if text.strip():
         target = "/tmp/ytdl-cookies.txt"
         try:
