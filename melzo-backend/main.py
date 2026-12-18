@@ -146,6 +146,12 @@ _COOKIES = _cookie_file()
 if _COOKIES:
     YDL_BASE["cookiefile"] = _COOKIES
 
+# yt-dlp's own JS (the EJS challenge solver behind remote_components) only defaults to deno,
+# which the image does not have. Point it at node, which does.
+_NODE = shutil.which("node")
+if _NODE:
+    YDL_BASE["js_runtimes"] = {"node": {"path": _NODE}}
+
 YDL_INFO = {**YDL_BASE, "skip_download": True}
 
 # ------------------------------------------------------------------
@@ -477,8 +483,6 @@ def yt_size(f: dict, duration: int) -> int:
 YT_FALLBACKS = [
     None,                       # mweb, tv, web_safari (YDL_BASE)
     ["default", "web_safari"],
-    ["android_vr", "tv"],
-    ["ios"],
 ]
 
 
@@ -493,10 +497,13 @@ def yt_extract(url: str) -> dict:
             youtube["player_client"] = clients
             args["youtube"] = youtube
             opts["extractor_args"] = args
+        started = time.time()
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=False)
         except Exception as e:
+            print("yt-dlp: %s failed in %d ms: %s" % (
+                ",".join(clients or YT_CLIENTS), (time.time() - started) * 1000, str(e)[:120]))
             # "Requested format is not available" means the clients answered but handed over
             # nothing usable: another client set may still work, so it is not the final error.
             if "Requested format is not available" in str(e):
