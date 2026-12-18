@@ -63,8 +63,35 @@ YDL_BASE = {
 
 if not os.path.exists(BGUTIL_SCRIPT):
     print("WARNING: bgutil script not found at " + BGUTIL_SCRIPT)
-_COOKIES = os.getenv("YTDL_COOKIES", "cookies.txt")
-if _COOKIES and os.path.exists(_COOKIES):
+def _cookie_file() -> str:
+    """A cookies file on disk, or cookie text handed over in an environment variable."""
+    path = os.getenv("YTDL_COOKIES", "cookies.txt")
+    text = os.getenv("YTDL_COOKIES_TEXT") or ""
+    b64 = os.getenv("YTDL_COOKIES_B64") or ""
+    if not text.strip() and b64.strip():
+        try:
+            text = base64.b64decode(b64).decode("utf-8", "ignore")
+        except Exception:
+            text = ""
+    if text.strip():
+        target = "/tmp/ytdl-cookies.txt"
+        try:
+            with open(target, "w", encoding="utf-8") as fh:
+                fh.write(text if text.endswith("\n") else text + "\n")
+            print("cookies: wrote %d bytes from the environment to %s" % (len(text), target))
+            return target
+        except Exception as e:
+            print("cookies: could not write the environment cookies: %s" % e)
+    if os.path.exists(path):
+        return path
+    if "# HTTP Cookie File" in path or "Netscape" in path:
+        print("cookies: YTDL_COOKIES holds the cookie text, not a path. "
+              "Put the text in YTDL_COOKIES_TEXT (or base64 in YTDL_COOKIES_B64) instead.")
+    return ""
+
+
+_COOKIES = _cookie_file()
+if _COOKIES:
     YDL_BASE["cookiefile"] = _COOKIES
 
 YDL_INFO = {**YDL_BASE, "skip_download": True}

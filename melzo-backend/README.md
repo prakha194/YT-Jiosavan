@@ -131,7 +131,13 @@ curl "https://YOUR-URL.onrender.com/api/analyze?url=https://www.jiosaavn.com/son
 |---|---|
 | `TOKEN_SECRET` | HMAC secret for the proxy tokens; `render.yaml` generates it. Without it the code falls back to a development string, so set it in production |
 | `PORT` | the port uvicorn binds; Render sets it, default 8000 |
-| `YTDL_COOKIES` | path to a `cookies.txt` for age-restricted YouTube videos (default `cookies.txt`, used only if it exists) |
+| `YTDL_COOKIES` | **path** to a cookies file (default `cookies.txt`, used only if it exists) |
+| `YTDL_COOKIES_TEXT` | the cookies **file's contents** pasted into the variable; written to `/tmp/ytdl-cookies.txt` at startup |
+| `YTDL_COOKIES_B64` | the same, base64-encoded, if the newlines get mangled |
+
+Cookies are the `Netscape HTTP Cookie File` text exported from a browser. Put the text in
+`YTDL_COOKIES_TEXT`, not in `YTDL_COOKIES` — that one is a path, and the app says so in the log if
+it finds cookie text there.
 
 The image also builds the **bgutil PO-token provider** (Node 22 + `npm ci` + `tsc` in
 `/root/bgutil`) and installs `bgutil-ytdlp-pot-provider`; `YDL_BASE` points yt-dlp at
