@@ -133,6 +133,11 @@ curl "https://YOUR-URL.onrender.com/api/analyze?url=https://www.jiosaavn.com/son
 | `PORT` | the port uvicorn binds; Render sets it, default 8000 |
 | `YTDL_COOKIES` | path to a `cookies.txt` for age-restricted YouTube videos (default `cookies.txt`, used only if it exists) |
 
+The image also builds the **bgutil PO-token provider** (Node 22 + `npm ci` + `tsc` in
+`/root/bgutil`) and installs `bgutil-ytdlp-pot-provider`; `YDL_BASE` points yt-dlp at
+`/root/bgutil/server/build/generate_once.js` and sets `remote_components: ["ejs:github"]`.
+On startup the app prints a warning if that script is missing.
+
 Never commit `cookies.txt` or a `.env`: they are git-ignored here, and they are logins, not source.
 
 ## Run locally

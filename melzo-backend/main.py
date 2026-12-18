@@ -42,14 +42,27 @@ JIO_HEADERS = {
 }
 
 # YouTube client fallback order — matches LastWave/Meld strategy
-YT_CLIENTS = ["android_vr", "ios", "web_safari"]
+YT_CLIENTS = ["mweb", "tv", "web_safari"]
+
+# bgutil builds the PO token yt-dlp needs; the image compiles it to this path.
+BGUTIL_SCRIPT = "/root/bgutil/server/build/generate_once.js"
 
 YDL_BASE = {
     "quiet": True,
     "no_warnings": True,
     "noplaylist": True,
-    "extractor_args": {"youtube": {"player_client": YT_CLIENTS}},
+    "extractor_args": {
+        "youtube": {
+            "player_client": YT_CLIENTS,
+            "getpot_bgutil_script": BGUTIL_SCRIPT,
+        }
+    },
+    # newer yt-dlp needs this for its JS decryption component
+    "remote_components": ["ejs:github"],
 }
+
+if not os.path.exists(BGUTIL_SCRIPT):
+    print("WARNING: bgutil script not found at " + BGUTIL_SCRIPT)
 _COOKIES = os.getenv("YTDL_COOKIES", "cookies.txt")
 if _COOKIES and os.path.exists(_COOKIES):
     YDL_BASE["cookiefile"] = _COOKIES
