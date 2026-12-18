@@ -55,6 +55,9 @@ YDL_BASE = {
         "youtube": {
             "player_client": YT_CLIENTS,
             "getpot_bgutil_script": BGUTIL_SCRIPT,
+            # ask for a PO token every time: without one YouTube hands over formats
+            # with no usable address, which reads as "Requested format is not available"
+            "fetch_pot": ["always"],
         }
     },
     # newer yt-dlp needs this for its JS decryption component
@@ -63,6 +66,15 @@ YDL_BASE = {
 
 if not os.path.exists(BGUTIL_SCRIPT):
     print("WARNING: bgutil script not found at " + BGUTIL_SCRIPT)
+
+# YTDL_DEBUG=1 turns on yt-dlp's verbose output and its PO-token trace, which is what
+# says whether bgutil produced a token or not. Leave it unset in normal use.
+if os.getenv("YTDL_DEBUG"):
+    YDL_BASE["verbose"] = True
+    YDL_BASE["quiet"] = False
+    YDL_BASE["no_warnings"] = False
+    YDL_BASE["extractor_args"]["youtube"]["pot_trace"] = ["true"]
+    print("yt-dlp debug: verbose output and PO token trace are on")
 def _netscape_from_json(text: str) -> str:
     """Some exporters give a JSON array of cookies; yt-dlp wants the Netscape lines."""
     try:
