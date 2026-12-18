@@ -157,11 +157,15 @@ if _NODE:
 # the token in its on-disk cache for TOKEN_TTL hours, so only the first song is slow.
 try:
     from yt_dlp_plugins.extractor.getpot_bgutil import BgUtilPTPBase
+    from yt_dlp_plugins.extractor.getpot_bgutil_script import BgUtilScriptPTPBase
 
-    BgUtilPTPBase._GETPOT_TIMEOUT = float(os.getenv("BGUTIL_TIMEOUT", "90"))
-    print("bgutil: PO token timeout raised to %.0f s" % BgUtilPTPBase._GETPOT_TIMEOUT)
+    _BGUTIL_TIMEOUT = float(os.getenv("BGUTIL_TIMEOUT", "90"))
+    BgUtilPTPBase._GETPOT_TIMEOUT = _BGUTIL_TIMEOUT
+    # the plugin also spawns node once to read the script's version, with its own 15 s cap
+    BgUtilScriptPTPBase._GET_SCRIPT_VSN_TIMEOUT = _BGUTIL_TIMEOUT
+    print("bgutil: token and script-check timeouts raised to %.0f s" % _BGUTIL_TIMEOUT)
 except Exception as e:
-    print("bgutil: could not raise the PO token timeout (%s)" % e)
+    print("bgutil: could not raise the timeouts (%s)" % e)
 
 YDL_INFO = {**YDL_BASE, "skip_download": True}
 
