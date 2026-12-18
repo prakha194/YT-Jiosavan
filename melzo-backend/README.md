@@ -144,9 +144,8 @@ it finds cookie text there.
 The image also builds the **bgutil PO-token provider** (Node 22 + `npm ci` + `tsc` in
 `/root/bgutil`) and installs `bgutil-ytdlp-pot-provider`. At start it runs the provider's HTTP
 server on `127.0.0.1:4416` next to uvicorn, and `YDL_BASE` points yt-dlp at it
-(`youtubepot-bgutilhttp:base_url`), with the script as the fallback and
-`remote_components: ["ejs:github"]`. On a small instance the first token can take a minute; the
-plugin then caches it.
+(`youtubepot-bgutilhttp:base_url`) and sets `remote_components: ["ejs:github"]`. The token is
+cached in memory afterwards, so only the first request of a song pays for it.
 
 Never commit `cookies.txt` or a `.env`: they are git-ignored here, and they are logins, not source.
 
