@@ -9,6 +9,7 @@ and streams or downloads through an HMAC-signed proxy.
 |---|---|
 | `GET /health` | `{ "ok": true, "version": "1.0.0" }` |
 | `GET /api/analyze?url=...` | full info plus qualities, each with `stream_url` and `download_url` |
+| | YouTube goes through InnerTube first (~0.4 s, every format with a URL), yt-dlp only when that sees nothing; a resolved link is cached 10 minutes |
 | `GET /api/proxy?t=<token>` | streams the signed address, Range passed through (seeking works) |
 | `GET /api/proxy?t=<token>&dl=1` | the same, sent as an attachment |
 | `GET /api/merge?video_id=...&format_id=...` | video-only format + audio, merged to MP4 with ffmpeg |

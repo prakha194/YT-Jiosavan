@@ -13,6 +13,8 @@ from urllib.parse import parse_qs, urlparse
 
 import requests
 import yt_dlp
+
+import innertube
 from Crypto.Cipher import DES
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -554,11 +556,33 @@ def _yt_cache_key(url: str) -> str:
     return m.group(1) if m else url
 
 
+def _remember(key: str, payload: dict) -> dict:
+    if len(_YT_CACHE) > 50:
+        _YT_CACHE.clear()
+    _YT_CACHE[key] = (time.time() + YT_CACHE_TTL, payload)
+    return payload
+
+
 def analyze_youtube(url: str) -> dict:
     key = _yt_cache_key(url)
     hit = _YT_CACHE.get(key)
     if hit and hit[0] > time.time():
         return hit[1]
+
+    # Fast path: InnerTube (the Melzo Upgrade extension's approach) answers in well under a
+    # second, with every format already carrying a URL. yt-dlp is kept for what it cannot see.
+    if re.match(r"^[A-Za-z0-9_-]{11}$", key):
+        started = time.time()
+        try:
+            fast = innertube.analyze(key, make_token)
+        except Exception as e:
+            fast = None
+            print("innertube: %s" % str(e)[:120])
+        if fast and (fast.get("video") or fast.get("audio")):
+            print("innertube: %s in %d ms" % (key, (time.time() - started) * 1000))
+            return _remember(key, fast)
+        print("innertube: nothing for %s in %d ms, falling back to yt-dlp" % (
+            key, (time.time() - started) * 1000))
 
     try:
         info = yt_extract(url)
