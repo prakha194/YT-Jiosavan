@@ -68,8 +68,7 @@ YDL_BASE = {
         },
 
     },
-    # newer yt-dlp needs this for its JS decryption component
-    "remote_components": ["ejs:github"],
+
 }
 
 if not os.path.exists(BGUTIL_SCRIPT):
@@ -528,9 +527,16 @@ def yt_extract(url: str) -> dict:
             continue
         if info and (info.get("formats") or []):
             return info
+        formats = (info or {}).get("formats") or []
         no_formats = RuntimeError(
             "YouTube returned no usable formats for this video "
             "(a PO token or cookies are missing)"
+            if not formats else
+            "YouTube returned %d formats but none usable: %s" % (
+                len(formats),
+                ", ".join("%s/%s%s" % (f.get("format_id"), f.get("ext"),
+                                       "" if f.get("url") else "(no url)")
+                          for f in formats[:4]))
         )
     # The first client's error is usually the real reason (bot check, age gate);
     # the generic one only stands when every client answered without formats.
