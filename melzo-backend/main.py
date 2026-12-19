@@ -42,7 +42,8 @@ JIO_HEADERS = {
 }
 
 # YouTube client fallback order — matches LastWave/Meld strategy
-YT_CLIENTS = ["mweb", "tv", "web_safari"]
+# one client: each extra client means another config fetch, JS run and token
+YT_CLIENTS = ["mweb"]
 
 # bgutil builds the PO token yt-dlp needs; the image compiles it to this path.
 BGUTIL_HOME = "/root/bgutil/server"
@@ -543,7 +544,22 @@ def yt_extract(url: str) -> dict:
     raise first_error or no_formats or RuntimeError("YouTube extraction failed")
 
 
+# yt-dlp takes seconds; the same link asked twice should not pay twice.
+_YT_CACHE = {}
+YT_CACHE_TTL = 600
+
+
+def _yt_cache_key(url: str) -> str:
+    m = re.search(r"(?:v=|youtu\.be/|/shorts/|/embed/)([A-Za-z0-9_-]{11})", url)
+    return m.group(1) if m else url
+
+
 def analyze_youtube(url: str) -> dict:
+    key = _yt_cache_key(url)
+    hit = _YT_CACHE.get(key)
+    if hit and hit[0] > time.time():
+        return hit[1]
+
     try:
         info = yt_extract(url)
     except Exception as e:
@@ -636,7 +652,7 @@ def analyze_youtube(url: str) -> dict:
     video.sort(key=lambda x: x["height"], reverse=True)
     audio.sort(key=lambda x: x["abr"], reverse=True)
 
-    return {
+    payload = {
         "source": "youtube",
         "id": info.get("id"),
         "title": info.get("title"),
@@ -647,6 +663,10 @@ def analyze_youtube(url: str) -> dict:
         "video": video,
         "audio": audio,
     }
+    if len(_YT_CACHE) > 50:
+        _YT_CACHE.clear()
+    _YT_CACHE[key] = (time.time() + YT_CACHE_TTL, payload)
+    return payload
 
 
 def yt_merge_download(video_id: str, format_id: str):
