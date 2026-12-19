@@ -56,18 +56,12 @@ YDL_BASE = {
     "no_warnings": True,
     "noplaylist": True,
     "extractor_args": {
+
+        # No POT provider is configured: the container does not run bgutil (it needs a
+        # permanent node process and a 512 MB instance restarted with it). The InnerTube path
+        # above needs no token at all; the yt-dlp fallback runs on the cookies.
         "youtube": {
             "player_client": YT_CLIENTS,
-            # ask for a PO token every time: without one YouTube hands over formats
-            # with no usable address, which reads as "Requested format is not available"
-            "fetch_pot": ["always"],
-        },
-        # The plugin reads its own arguments, not a youtube one, and every value has to be a
-        # list: a plain string is split into single characters and the plugin cannot use it.
-        # The image runs the HTTP provider on 127.0.0.1:4416; it is preferred over the script,
-        # which stays configured as the fallback.
-        "youtubepot-bgutilhttp": {
-            "base_url": ["http://127.0.0.1:4416"],
         },
 
     },

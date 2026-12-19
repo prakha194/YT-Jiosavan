@@ -25,6 +25,7 @@ COPY . .
 
 EXPOSE 8000
 
-# One persistent bgutil HTTP server on 127.0.0.1:4416 (started from its own directory,
-# where it finds its node_modules), then uvicorn in the foreground.
-CMD ["sh", "-c", "(cd /root/bgutil/server && node build/main.js --port 4416) & exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# No background POT server: node + BotGuard ran permanently in a 512 MB instance and the
+# container was restarted. The InnerTube path needs no token, and yt-dlp's fallback still
+# has the cookies. Node stays installed for yt-dlp's JS challenge solver, which is short-lived.
+CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]

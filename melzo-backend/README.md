@@ -142,11 +142,10 @@ startup. Put the text in
 `YTDL_COOKIES_TEXT`, not in `YTDL_COOKIES` — that one is a path, and the app says so in the log if
 it finds cookie text there.
 
-The image also builds the **bgutil PO-token provider** (Node 22 + `npm ci` + `tsc` in
-`/root/bgutil`) and installs `bgutil-ytdlp-pot-provider`. At start it runs the provider's HTTP
-server on `127.0.0.1:4416` next to uvicorn, and `YDL_BASE` points yt-dlp at it
-(`youtubepot-bgutilhttp:base_url`) and sets `remote_components: ["ejs:github"]`. The token is
-cached in memory afterwards, so only the first request of a song pays for it.
+The image builds the **bgutil PO-token provider** (Node 22 + `npm ci` + `tsc` in `/root/bgutil`)
+and installs `bgutil-ytdlp-pot-provider`, but no POT server runs: node + BotGuard permanently in a
+512 MB instance is what made Render restart the service. The InnerTube path needs no token, and
+the yt-dlp fallback runs on the cookies. Node stays installed for yt-dlp's short-lived JS solver.
 
 Never commit `cookies.txt` or a `.env`: they are git-ignored here, and they are logins, not source.
 
