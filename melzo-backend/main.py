@@ -142,6 +142,8 @@ def _cookie_file() -> str:
 _COOKIES = _cookie_file()
 if _COOKIES:
     YDL_BASE["cookiefile"] = _COOKIES
+    # the InnerTube path sends the same cookies as a Cookie header
+    os.environ["YTDL_COOKIES_FILE"] = _COOKIES
 
 # yt-dlp's own JS (the EJS challenge solver behind remote_components) only defaults to deno,
 # which the image does not have. Point it at node, which does.

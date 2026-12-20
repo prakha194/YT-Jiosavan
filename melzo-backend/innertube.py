@@ -6,7 +6,7 @@ needs to fetch player configs, run the JS challenge and mint a PO token. yt-dlp 
 in main.py as the fallback for the videos this cannot see.
 """
 
-import json
+import os
 import random
 import string
 import time
@@ -43,12 +43,45 @@ def _nonce(length: int) -> str:
     return "".join(random.choice(alphabet) for _ in range(length))
 
 
+_cookies = {"value": None, "time": 0.0}
+
+
+def cookie_header() -> str:
+    """The cookies the app already loads, as a Cookie header.
+
+    From a datacenter IP YouTube answers the player call with LOGIN_REQUIRED ("confirm you're
+    not a bot"); the same cookies yt-dlp uses are what gets past it.
+    """
+    if _cookies["value"] is not None and time.time() - _cookies["time"] < 300:
+        return _cookies["value"]
+    path = os.getenv("YTDL_COOKIES_FILE", "/tmp/ytdl-cookies.txt")
+    pairs = []
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("#") or not line.strip():
+                    continue
+                parts = line.rstrip("\n").split("\t")
+                if len(parts) >= 7 and "youtube" in parts[0]:
+                    pairs.append(parts[5] + "=" + parts[6])
+    except Exception:
+        pairs = []
+    value = "; ".join(pairs)
+    _cookies["value"] = value
+    _cookies["time"] = time.time()
+    return value
+
+
 def _headers() -> dict:
-    return {
+    headers = {
         "User-Agent": WEB_AGENT,
         "Content-Type": "application/json",
         "X-Goog-Api-Format-Version": "2",
     }
+    cookies = cookie_header()
+    if cookies:
+        headers["Cookie"] = cookies
+    return headers
 
 
 def visitor_data(timeout: float = 6) -> str:
