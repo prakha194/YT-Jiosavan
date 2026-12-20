@@ -37,6 +37,9 @@ CLIENTS = [
 
 _session = {"visitorData": None, "time": 0.0}
 
+# why the last player call failed, for the log line in main.py
+last_status = ""
+
 
 def _nonce(length: int) -> str:
     alphabet = string.ascii_letters + string.digits + "_-"
@@ -125,13 +128,17 @@ def player(video_id: str, timeout: float = 12) -> dict | None:
             "racyCheckOk": True,
         }
         url = API + "player?prettyPrint=false&id=" + video_id + "&t=" + _nonce(12)
+        global last_status
         try:
             r = requests.post(url, json=body, headers=_headers(), timeout=timeout)
             data = r.json()
-        except Exception:
+        except Exception as e:
+            last_status = base["clientName"] + ": " + str(e)[:40]
             continue
-        if (data.get("playabilityStatus") or {}).get("status") == "OK":
+        status = (data.get("playabilityStatus") or {}).get("status") or "?"
+        if status == "OK":
             return data
+        last_status = base["clientName"] + ": " + status
     return None
 
 

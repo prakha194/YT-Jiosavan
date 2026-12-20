@@ -57,11 +57,16 @@ YDL_BASE = {
     "noplaylist": True,
     "extractor_args": {
 
-        # No POT provider is configured: the container does not run bgutil (it needs a
-        # permanent node process and a 512 MB instance restarted with it). The InnerTube path
-        # above needs no token at all; the yt-dlp fallback runs on the cookies.
         "youtube": {
             "player_client": YT_CLIENTS,
+            # YouTube hands over formats without addresses from a datacenter IP unless a PO
+            # token is attached; ask for one on every call.
+            "fetch_pot": ["always"],
+        },
+        # Script mode: node runs for one token and exits, so nothing stays resident in the
+        # 512 MB instance (the permanent HTTP server is what made it restart).
+        "youtubepot-bgutilscript": {
+            "server_home": [BGUTIL_HOME],
         },
 
     },
@@ -577,8 +582,8 @@ def analyze_youtube(url: str) -> dict:
         if fast and (fast.get("video") or fast.get("audio")):
             print("innertube: %s in %d ms" % (key, (time.time() - started) * 1000))
             return _remember(key, fast)
-        print("innertube: nothing for %s in %d ms, falling back to yt-dlp" % (
-            key, (time.time() - started) * 1000))
+        print("innertube: nothing for %s in %d ms (%s), falling back to yt-dlp" % (
+            key, (time.time() - started) * 1000, innertube.last_status or "no answer"))
 
     try:
         info = yt_extract(url)
