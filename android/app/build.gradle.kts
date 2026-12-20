@@ -1,0 +1,23 @@
+plugins { id("com.android.application") }
+
+android {
+    namespace = "com.prakha194.ytjs"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.prakha194.ytjs"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
+    }
+
+    buildTypes {
+        release { isMinifyEnabled = false }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

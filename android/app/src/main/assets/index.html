@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>YT-Jiosavan</title>
+<style>
+  :root { --bg:#0b0d12; --panel:#141821; --border:#262c3d; --text:#e6e8ee; --muted:#8b91a4; --accent:#ff2e63; --accent2:#8f5bff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,Roboto,sans-serif; background:var(--bg); color:var(--text); padding:16px 14px 40px; }
+  h1 { font-size:22px; margin:0 0 4px; background:linear-gradient(90deg,#fff,#ff9bb4,#b48bff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:16px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:12px; }
+  input { width:100%; padding:13px 14px; font-size:14px; background:#0f131b; color:var(--text); border:1px solid var(--border); border-radius:12px; outline:none; }
+  button { width:100%; margin-top:10px; padding:13px; border:none; border-radius:12px; font-size:15px; font-weight:700; color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+  button:disabled { opacity:.55; }
+  .row { display:flex; justify-content:space-between; padding:10px 12px; border:1px solid var(--border); border-radius:12px; margin-top:8px; background:var(--panel); font-size:14px; }
+  .muted { color:var(--muted); font-size:12px; }
+  .err { margin-top:12px; padding:12px; border-radius:12px; background:#3a1420; border:1px solid #6b2135; color:#ffb3c0; font-size:13px; display:none; }
+  .err.show { display:block; }
+</style>
+</head>
+<body>
+  <h1>YT-Jiosavan</h1>
+  <div class="sub">Paste a YouTube, YouTube Music or JioSaavn link.</div>
+
+  <div class="card">
+    <input id="url" placeholder="https://..." autocomplete="off" />
+    <button id="go">Search</button>
+  </div>
+
+  <div class="err" id="err"></div>
+  <div id="out"></div>
+
+  <script src="resolver.js"></script>
+</body>
+</html>
