@@ -6,8 +6,8 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     # The Dockerfile is not at the repo root, so Render has to be told where it is.
-    dockerContext: ./melzo-backend
-    dockerfilePath: ./melzo-backend/Dockerfile
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
     envVars:
       - key: TOKEN_SECRET
         generateValue: true

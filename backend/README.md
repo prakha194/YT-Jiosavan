@@ -99,11 +99,11 @@ player cannot play them until the merge produces a file.
 
 ## Deploy to Render
 
-1. The code is in this repository, in `melzo-backend/`.
+1. The code is in this repository, in `backend/`.
 2. Render → **New +** → **Web Service** → connect the repository.
-3. Render reads `render.yaml` and builds `melzo-backend/Dockerfile` with `melzo-backend` as the
+3. Render reads `render.yaml` and builds `backend/Dockerfile` with `backend` as the
    context. Doing it by hand instead: Runtime **Docker**, Dockerfile path
-   `melzo-backend/Dockerfile`, health check path `/health`.
+   `backend/Dockerfile`, health check path `/health`.
 4. **Deploy** and note the URL. The first build takes 3–5 minutes (ffmpeg + yt-dlp).
 
 Free tier sleeps after inactivity: the first request afterwards takes 15–50 s to wake.
@@ -152,7 +152,7 @@ Never commit `cookies.txt` or a `.env`: they are git-ignored here, and they are 
 ## Run locally
 
 ```bash
-cd melzo-backend
+cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn main:app --host 0.0.0.0 --port 8000
