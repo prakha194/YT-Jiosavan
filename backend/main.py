@@ -63,10 +63,9 @@ YDL_BASE = {
             # token is attached; ask for one on every call.
             "fetch_pot": ["always"],
         },
-        # Script mode: node runs for one token and exits, so nothing stays resident in the
-        # 512 MB instance (the permanent HTTP server is what made it restart).
-        "youtubepot-bgutilscript": {
-            "server_home": [BGUTIL_HOME],
+        # The image starts the HTTP provider on 127.0.0.1:4416, so yt-dlp talks to it.
+        "youtubepot-bgutilhttp": {
+            "base_url": ["http://127.0.0.1:4416"],
         },
 
     },
