@@ -1,19 +1,13 @@
 services:
   - type: web
-    name: yt-jiosavan
+    name: melzo-backend
     runtime: docker
+    dockerfilePath: ./Dockerfile
     plan: free
     healthCheckPath: /health
     autoDeploy: true
-    # The Dockerfile is not at the repo root, so Render has to be told where it is.
-    dockerContext: ./backend
-    dockerfilePath: ./backend/Dockerfile
     envVars:
       - key: TOKEN_SECRET
         generateValue: true
       - key: PORT
         value: 8000
-      # Cookie file contents, pasted in the dashboard (Environment tab). Leave empty
-      # if you do not have them; the app then runs without cookies.
-      - key: YTDL_COOKIES_TEXT
-        sync: false
